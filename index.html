@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="qz-gate-open" data-theme="light" data-device="phone">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#F2F4FA" />
+    <meta
+      name="description"
+      content="多科目纯前端刷题与背题框架 · 三端自适应、磨砂玻璃材质、无闪烁交互与本地进度持久化"
+    />
+    <title>Quiz Studio · 多科目练习框架</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23007AFF'/%3E%3Cpath d='M20 33l9 9 16-18' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+    <script>
+      (function () {
+        try {
+          var ua = navigator.userAgent || '';
+          var w = window.innerWidth || 1024;
+          var t = navigator.maxTouchPoints || 0;
+          var iPadOS = /Macintosh/i.test(ua) && t > 1;
+          var tablet = /iPad/i.test(ua) || iPadOS || (/Android/i.test(ua) && !/Mobile/i.test(ua)) || /Tablet|PlayBook|Silk/i.test(ua);
+          var phone = /iPhone|iPod|Windows Phone|BlackBerry|Opera Mini|IEMobile/i.test(ua) || (/Android/i.test(ua) && /Mobile/i.test(ua));
+          if (/iPad/i.test(ua) || iPadOS) {
+            document.documentElement.classList.add('is-ipad-webkit');
+          }
+          if (
+            tablet ||
+            /Android|HarmonyOS|OpenHarmony|Lemur/i.test(ua) ||
+            (window.matchMedia && window.matchMedia('(pointer: coarse)').matches && w >= 600)
+          ) {
+            document.documentElement.classList.add('is-touch-tablet');
+          }
+          var saved = null;
+          try {
+            var raw = localStorage.getItem('pyquiz.v1');
+            if (raw) {
+              var st = JSON.parse(raw);
+              saved = st && st.settings && st.settings.device;
+            }
+          } catch (err) {}
+          var savedOk = saved === 'phone' || saved === 'pad' || saved === 'desktop';
+          document.documentElement.dataset.device = savedOk
+            ? saved
+            : tablet
+            ? (w >= 600 ? 'pad' : 'phone')
+            : phone
+            ? 'phone'
+            : w >= 1100
+            ? 'desktop'
+            : w >= 640
+            ? 'pad'
+            : 'phone';
+        } catch (err) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+        <style id="qz-gate-style">
+      /* ---- 登录后科目选择页：全屏悬浮、氛围背景透出，三端自适应 ---- */
+      html.qz-gate-open,
+      html.qz-frame-open { overflow: hidden; }
+      html.qz-gate-open body,
+      html.qz-frame-open body { overflow: hidden; height: 100%; }
+      html.qz-gate-open #app,
+      html.qz-gate-open #overlay-root,
+      html.qz-frame-open #app,
+      html.qz-frame-open #overlay-root,
+      html.qz-frame-open .ambient-art { display: none !important; }
+      html.qz-frame-open body::before,
+      html.qz-frame-open body::after { display: none !important; }
+      html.qz-gate-open #qz-widget,
+      html.qz-frame-open #qz-widget { display: none !important; }
+      .qz-subject-frame { position: fixed; inset: 0; z-index: 190; width: 100%; height: 100%; border: 0; background: var(--bg); }
+      .qz-subject-frame[hidden] { display: none; }
+
+      .qz-gate { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column;
+        overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+        outline: none; color: var(--label); font-family: var(--font); -webkit-tap-highlight-color: transparent; }
+      .qz-gate[hidden] { display: none; }
+      .qz-gate-inner { flex: 1 0 auto; width: 100%; max-width: 1080px; margin: 0 auto;
+        display: flex; flex-direction: column; gap: clamp(18px, 3.2vh, 30px);
+        padding: max(26px, env(safe-area-inset-top)) calc(22px + env(safe-area-inset-right))
+          calc(42px + env(safe-area-inset-bottom)) calc(22px + env(safe-area-inset-left)); }
+
+      .qz-gate-head { display: grid; grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "eyebrow actions" "title title" "sub sub"; align-items: center; column-gap: 12px; }
+      .qz-gate-eyebrow { grid-area: eyebrow; justify-self: start; display: inline-flex; align-items: center;
+        gap: 7px; margin: 0; padding: 5px 11px 5px 9px; border: 1px solid var(--glass-border-soft);
+        border-radius: 999px; background-color: var(--glass-fill); background-image: var(--glass-chip);
+        box-shadow: inset 0 1px 0 var(--glass-highlight), 0 4px 14px rgba(31, 45, 80, 0.05);
+        -webkit-backdrop-filter: var(--glass-blur-soft); backdrop-filter: var(--glass-blur-soft);
+        color: var(--secondary); font-size: 12px; font-weight: 600; line-height: 1.2;
+        letter-spacing: 0.08em; white-space: nowrap; }
+      .qz-gate-eyebrow::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 50%;
+        background: linear-gradient(180deg, #56dd6e, #1cae4e);
+        box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.14), 0 0 10px rgba(52, 199, 89, 0.5); }
+      .qz-gate-actions { grid-area: actions; justify-self: end; display: flex; align-items: center; gap: 8px; }
+      .qz-gate-theme,
+      .qz-gate-fs { width: 40px; height: 40px; padding: 0; }
+      .qz-gate-theme .icon,
+      .qz-gate-fs .icon { width: 20px; height: 20px; }
+      .qz-gate-title { grid-area: title; margin: 14px 0 0; font-size: clamp(32px, 5.6vw, 52px);
+        font-weight: 800; line-height: 1.06; letter-spacing: -0.042em; color: var(--label); }
+      .qz-gate-title .qz-grad { color: var(--blue);
+        background-image: linear-gradient(100deg, #0071e3 0%, #3b5bdb 100%);
+        -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+      :root[data-theme="dark"] .qz-gate-title .qz-grad {
+        background-image: linear-gradient(100deg, #64b5ff 0%, #8c9eff 100%); }
+      .qz-gate-sub { grid-area: sub; margin: 10px 0 0; font-size: clamp(13.5px, 1.6vw, 15.5px);
+        line-height: 1.55; color: var(--secondary); }
+
+      .qz-subject-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px;
+        width: 100%; max-width: 520px; margin: 0 auto; }
+      .qz-subject-card { position: relative; display: flex; flex-direction: column; align-items: stretch;
+        gap: 12px; width: 100%; padding: 16px; border: 1px solid var(--glass-border); border-radius: 24px;
+        background-color: var(--card-fallback); background-image: var(--glass-card);
+        box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--glass-blur);
+        backdrop-filter: var(--glass-blur); color: var(--label); text-align: left; font: inherit;
+        cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent;
+        transition: transform 0.22s cubic-bezier(0.22, 0.8, 0.3, 1), box-shadow 0.24s ease, border-color 0.2s ease; }
+      .qz-subject-card::after { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit;
+        pointer-events: none; opacity: 0.65;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0) 28%); }
+      :root[data-theme="dark"] .qz-subject-card::after {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0) 38%); }
+      .qz-subject-card > * { position: relative; z-index: 1; }
+      .qz-subject-card.is-ready { background-image: var(--glass-card-strong); }
+      .qz-subject-card.is-ready:hover { transform: translateY(-4px); border-color: var(--blue-border);
+        box-shadow: 0 24px 54px rgba(31, 45, 80, 0.17), inset 0 1px 0 var(--glass-highlight); }
+      :root[data-theme="dark"] .qz-subject-card.is-ready:hover {
+        box-shadow: 0 26px 58px rgba(0, 0, 0, 0.5), inset 0 1px 0 var(--glass-highlight); }
+      .qz-subject-card.is-ready:active { transform: translateY(-1px) scale(0.988); }
+      .qz-subject-card.is-soon:hover { transform: translateY(-2px);
+        box-shadow: 0 22px 48px rgba(31, 45, 80, 0.13), inset 0 1px 0 var(--glass-highlight); }
+      .qz-subject-card.is-soon:active { transform: scale(0.992); }
+      .qz-subject-card:focus-visible { outline: 2.5px solid var(--blue); outline-offset: 3px; }
+      .qz-subject-card.is-nudge { animation: qzNudge 0.36s ease; }
+      @keyframes qzNudge {
+        0%, 100% { transform: translateX(0); }
+        22% { transform: translateX(-4px); }
+        48% { transform: translateX(4px); }
+        72% { transform: translateX(-2px); }
+      }
+
+      .qz-subject-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+      .qz-subject-icon { --qz-ic: linear-gradient(145deg, #6fc3ff 0%, #0a84ff 48%, #5e5ce6 100%);
+        width: 46px; height: 46px; flex: none; border-radius: 14px; display: grid; place-items: center;
+        color: #ffffff; box-shadow: 0 8px 18px rgba(31, 45, 80, 0.18),
+          inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 2px rgba(0, 0, 0, 0.16);
+        background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.06) 36%, rgba(255, 255, 255, 0) 52%),
+          linear-gradient(160deg, transparent 42%, rgba(0, 0, 0, 0.16) 100%), var(--qz-ic); }
+      .qz-subject-icon svg { width: 54%; height: 54%; display: block; }
+      .qz-ic-py { --qz-ic: linear-gradient(145deg, #6fc3ff 0%, #0a84ff 48%, #5e5ce6 100%); }
+      .qz-ic-net { --qz-ic: linear-gradient(145deg, #7de8dd 0%, #30b0c7 48%, #3f7cff 100%); }
+      .qz-ic-os { --qz-ic: linear-gradient(145deg, #ffd07a 0%, #ff9500 48%, #ff647f 100%); }
+      .qz-subject-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px;
+        border: 1px solid transparent; border-radius: 999px; font-size: 11px; font-weight: 650;
+        line-height: 1.2; letter-spacing: 0.02em; white-space: nowrap; flex: none; }
+      .qz-subject-badge::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%;
+        background: currentColor; box-shadow: 0 0 8px currentColor; }
+      .qz-subject-badge.is-live { background-color: var(--green-soft); border-color: var(--green-border);
+        color: var(--green-text); }
+      .qz-subject-badge.is-soon { background-color: var(--orange-soft);
+        border-color: rgba(255, 159, 10, 0.32); color: var(--orange-text); }
+      .qz-subject-body { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+      .qz-subject-name { font-size: 18px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.22;
+        color: var(--label); }
+      .qz-subject-desc { font-size: 12.5px; line-height: 1.5; color: var(--secondary); }
+      .qz-subject-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        font-size: 12.5px; font-weight: 600; line-height: 1.3; color: var(--blue-text); }
+      .qz-subject-card.is-soon .qz-subject-foot { color: var(--tertiary); font-weight: 500; }
+      .qz-subject-go { width: 26px; height: 26px; flex: none; display: grid; place-items: center;
+        border: 1px solid var(--glass-border-soft); border-radius: 50%; background-color: var(--glass-fill);
+        background-image: var(--glass-sheen); box-shadow: inset 0 1px 0 var(--glass-highlight);
+        color: var(--blue-text); transition: transform 0.2s ease, background-color 0.2s ease; }
+      .qz-subject-go svg { width: 13px; height: 13px; display: block; }
+      .qz-subject-card.is-ready:hover .qz-subject-go { transform: translateX(3px);
+        background-color: var(--blue-soft); border-color: var(--blue-border); }
+
+      .qz-gate-foot { display: flex; flex-direction: column; align-items: center; gap: 9px;
+        margin-top: auto; padding-top: 4px; text-align: center; }
+      .qz-gate-hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--tertiary); }
+      .qz-gate-credit { margin-top: 0; }
+      .qz-gate-toast { position: fixed; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom));
+        z-index: 5; max-width: calc(100vw - 32px); padding: 10px 18px; border-radius: 999px;
+        background-color: var(--label); color: var(--bg); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22);
+        font-size: 13.5px; font-weight: 600; line-height: 1.35; text-align: center; white-space: nowrap;
+        opacity: 0; pointer-events: none; transform: translate(-50%, 10px) scale(0.96);
+        transition: opacity 0.22s ease, transform 0.22s ease; }
+      .qz-gate-toast.is-show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+      /* 手机：紧凑卡片、按钮略缩小 */
+      @media (max-width: 420px) {
+        .qz-gate-inner { padding: max(22px, env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+            calc(34px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); gap: 18px; }
+        .qz-gate-actions { gap: 6px; }
+        .qz-gate-actions .qz-gate-theme { width: 36px; height: 36px; }
+        .qz-gate-title { margin-top: 12px; }
+        .qz-gate-sub { margin-top: 8px; }
+      }
+      /* Pad / 电脑：三列科目卡 + 更舒展的间距与字号 */
+      @media (min-width: 740px) {
+        .qz-subject-grid { max-width: none; margin: 0; grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: clamp(14px, 1.8vw, 20px); }
+        .qz-subject-card { min-height: 228px; gap: 14px; padding: clamp(20px, 2vw, 26px);
+          border-radius: clamp(26px, 2.2vw, 30px); }
+        .qz-subject-icon { width: clamp(50px, 4.4vw, 58px); height: clamp(50px, 4.4vw, 58px);
+          border-radius: clamp(15px, 1.4vw, 18px); }
+        .qz-subject-badge { padding: 5px 10px; font-size: 11.5px; gap: 6px; }
+        .qz-subject-body { gap: 6px; margin-top: 2px; }
+        .qz-subject-name { font-size: clamp(21px, 1.9vw, 24px); }
+        .qz-subject-desc { font-size: clamp(12.5px, 1.15vw, 13.5px); }
+        .qz-subject-foot { font-size: 13.5px; }
+        .qz-subject-go { width: 32px; height: 32px; }
+        .qz-subject-go svg { width: 15px; height: 15px; }
+      }
+      @media (min-width: 1100px) {
+        .qz-gate-actions { gap: 10px; }
+        .qz-gate-actions .qz-gate-theme,
+        .qz-gate-actions .qz-gate-fs { width: 42px; height: 42px; }
+      }
+    </style>
+  </head>
+  <body data-screen="home">
+    <!-- 氛围背景：柔光光斑之外加入清晰的丝带 / 同心环 / 点阵，
+         给玻璃边缘的 feDisplacementMap 提供可弯折的细节 -->
+    <div class="ambient-art" aria-hidden="true"></div>
+
+    <div id="app"></div>
+    <div id="overlay-root"></div>
+    <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+    <!-- ============ 登录后科目选择页（独立组件） ============ -->
+    <section class="qz-gate" id="qz-subject-gate" role="dialog" aria-modal="true" aria-labelledby="qz-gate-title" tabindex="-1">
+      <div class="qz-gate-inner">
+        <header class="qz-gate-head">
+          <p class="qz-gate-eyebrow">纯前端示例</p>
+          <div class="qz-gate-actions">
+            <button class="icon-button qz-gate-fs" id="qz-gate-fs" type="button" aria-label="进入全屏" title="进入全屏" hidden></button>
+            <button class="icon-button qz-gate-theme" id="qz-gate-theme" type="button" aria-label="切换外观" title="切换外观"></button>
+          </div>
+          <h1 class="qz-gate-title" id="qz-gate-title">选择<span class="qz-grad">科目</span></h1>
+          <p class="qz-gate-sub">选择一个示例科目体验三端自适应、背题模式与全屏无缝切换。</p>
+        </header>
+
+        <div class="qz-subject-grid" role="group" aria-label="选择科目">
+          <button class="qz-subject-card is-ready" type="button" data-qz-subject="python">
+            <span class="qz-subject-top">
+              <span class="qz-subject-icon qz-ic-py" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 7.5L4 12l4.5 4.5"/><path d="M15.5 7.5L20 12l-4.5 4.5"/><path d="M13.6 5l-3.2 14"/></svg>
+              </span>
+              <span class="qz-subject-badge is-live">演示版</span>
+            </span>
+            <span class="qz-subject-body">
+              <span class="qz-subject-name">Python 程序设计</span>
+              <span class="qz-subject-desc">示例题库 · 单选、判断、简答、代码补全与编程</span>
+            </span>
+            <span class="qz-subject-foot">
+              <span>进入练习</span>
+              <span class="qz-subject-go" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12h15"/><path d="M13 5.5l6.5 6.5-6.5 6.5"/></svg>
+              </span>
+            </span>
+          </button>
+
+          <button class="qz-subject-card is-ready" type="button" data-qz-subject="network">
+            <span class="qz-subject-top">
+              <span class="qz-subject-icon qz-ic-net" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8"/><path d="M12 3.6c2.5 2.3 3.8 5.1 3.8 8.4s-1.3 6.1-3.8 8.4c-2.5-2.3-3.8-5.1-3.8-8.4S9.5 5.9 12 3.6z"/></svg>
+              </span>
+              <span class="qz-subject-badge is-live">演示版</span>
+            </span>
+            <span class="qz-subject-body">
+              <span class="qz-subject-name">计算机网络</span>
+              <span class="qz-subject-desc">示例题库 · 单选、判断、计算、综合分析与简答</span>
+            </span>
+            <span class="qz-subject-foot">
+              <span>进入练习</span>
+              <span class="qz-subject-go" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12h15"/><path d="M13 5.5l6.5 6.5-6.5 6.5"/></svg>
+              </span>
+            </span>
+          </button>
+
+          <button class="qz-subject-card is-ready" type="button" data-qz-subject="os">
+            <span class="qz-subject-top">
+              <span class="qz-subject-icon qz-ic-os" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.8" y="6.8" width="10.4" height="10.4" rx="2.4"/><rect x="10.4" y="10.4" width="3.2" height="3.2" rx=".8"/><path d="M9.5 3.6v3.2M14.5 3.6v3.2M9.5 17.2v3.2M14.5 17.2v3.2M3.6 9.5h3.2M3.6 14.5h3.2M17.2 9.5h3.2M17.2 14.5h3.2"/></svg>
+              </span>
+              <span class="qz-subject-badge is-live">演示版</span>
+            </span>
+            <span class="qz-subject-body">
+              <span class="qz-subject-name">计算机操作系统</span>
+              <span class="qz-subject-desc">示例题库 · 单选、判断、名词解释、简答与计算</span>
+            </span>
+            <span class="qz-subject-foot">
+              <span>进入练习</span>
+              <span class="qz-subject-go" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12h15"/><path d="M13 5.5l6.5 6.5-6.5 6.5"/></svg>
+              </span>
+            </span>
+          </button>
+        </div>
+
+        <footer class="qz-gate-foot">
+          <p class="qz-gate-hint">纯前端本地运行，练习进度与错题保存在当前浏览器</p>
+          <div class="credit-wrap qz-gate-credit">
+            <button class="site-credit" type="button" data-action="open-easter-egg" aria-haspopup="dialog" aria-label="quiz-studio 版本 v1.26，点击打开烟花彩蛋" title="点一下有惊喜"><span class="credit-brand"><b>quiz</b> studio</span><span class="credit-dot" aria-hidden="true">·</span><span class="credit-version">v1.26</span></button>
+          </div>
+        </footer>
+      </div>
+      <div class="qz-gate-toast" id="qz-gate-toast" role="status" aria-live="polite"></div>
+    </section>
+
+    <iframe class="qz-subject-frame" id="qz-subject-frame" title="科目题库" allow="fullscreen" allowfullscreen hidden></iframe>
+
+    <!-- ==================================================================
+         Liquid Glass · SVG 边缘折射滤镜
+         ------------------------------------------------------------------
+         feImage（贴图由 app.js 用 Canvas 实时生成的 160×160 PNG Data URL）
+         → feDisplacementMap：
+         · R 通道 = X 方向位移向量，G 通道 = Y 方向位移向量，B 不参与。
+         · 贴图中心严格为 128/128/128 中性灰 → 位移恒为 0，中心不扭曲。
+         · 只有距边缘 edgeRange 以内的环形区域才有非零向量。
+         · 卡片用方形边缘带；胶囊 / 圆形用径向椭圆边缘带，光影更均匀。
+         · 每套玻璃各有 base / hover 两个滤镜：hover 时由 JS 平滑放大
+           feDisplacementMap 的 scale，实现折射强度与高光同步过渡。
+
+         兼容性说明（SVG 作为背景滤镜）：
+         1) `backdrop-filter: url(#id)` 目前仅 Chromium 系（Chrome / Edge /
+            Opera）可靠生效；Safari（含 iOS 上的 CriOS / FxiOS）与 Firefox
+            不支持或只把 SVG 滤镜作用于元素前景，不会折射背景。app.js 会
+            检测能力并只在支持的浏览器加上 html.has-svg-backdrop；其余浏览器
+            自动沿用 styles.css 里原有的纯 CSS backdrop-filter 毛玻璃降级。
+         2) feImage 的 href 使用运行时生成的 data:image/png；若改为外部资源，
+            需保证同源与正确编码，否则会受 CORS 限制导致贴图空白。
+         3) 老式 in="BackgroundImage" 在现代浏览器中均未实现，这里采用
+            SourceGraphic + feImage 置换贴图的写法。
+         ================================================================== -->
+    <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="lgCardFilter" x="0" y="0" width="100%" height="100%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+          <feImage id="lgCardMap" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="edgeMap" />
+          <feDisplacementMap id="lgCardDisp" in="SourceGraphic" in2="edgeMap" scale="18" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="lgCardHoverFilter" x="0" y="0" width="100%" height="100%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+          <feImage id="lgCardHoverMap" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="edgeMap" />
+          <feDisplacementMap id="lgCardHoverDisp" in="SourceGraphic" in2="edgeMap" scale="18" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="lgPillFilter" x="0" y="0" width="100%" height="100%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+          <feImage id="lgPillMap" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="edgeMap" />
+          <feDisplacementMap id="lgPillDisp" in="SourceGraphic" in2="edgeMap" scale="9" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="lgPillHoverFilter" x="0" y="0" width="100%" height="100%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+          <feImage id="lgPillHoverMap" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="edgeMap" />
+          <feDisplacementMap id="lgPillHoverDisp" in="SourceGraphic" in2="edgeMap" scale="9" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+    </svg>
+
+    <noscript>
+      <p style="padding: 24px; font-family: sans-serif">
+        这个练习页面需要启用 JavaScript 才能使用。
+      </p>
+    </noscript>
+
+    <script src="questions.js"></script>
+    <script src="app.js"></script>
+    
+        <script>
+    (function () {
+      /* ---- 顶层全屏壳 + 科目选择页：切换科目不卸载页面，始终保持全屏 ---- */
+      var QZ_SUBJECT_NAME = { python: 'Python 程序设计', network: '计算机网络', os: '计算机操作系统' };
+      var QZ_FS_KEY = 'qz.wantFullscreen';
+      var qzGate = document.getElementById('qz-subject-gate');
+      var qzFrame = document.getElementById('qz-subject-frame');
+      var qzGateToast = document.getElementById('qz-gate-toast');
+      var qzGateToastTimer = null;
+      var qzGatePrevTitle = '';
+      var qzActiveSubject = null;
+      var qzLoadedFrameKey = null;
+      var qzUserExitingFs = false;
+
+      function qzGetWantFs() {
+        try { return localStorage.getItem(QZ_FS_KEY) === '1'; } catch (e) { return false; }
+      }
+      function qzSetWantFs(on) {
+        try { localStorage.setItem(QZ_FS_KEY, on ? '1' : '0'); } catch (e) {}
+      }
+      function qzFsEl() {
+        return (
+          document.fullscreenElement ||
+          document.webkitFullscreenElement ||
+          document.msFullscreenElement ||
+          null
+        );
+      }
+      function qzFsSupported() {
+        var root = document.documentElement;
+        var canReq =
+          typeof root.requestFullscreen === 'function' ||
+          typeof root.webkitRequestFullscreen === 'function' ||
+          typeof root.msRequestFullscreen === 'function';
+        var canExit =
+          typeof document.exitFullscreen === 'function' ||
+          typeof document.webkitExitFullscreen === 'function' ||
+          typeof document.msExitFullscreen === 'function';
+        if (!canReq || !canExit) return false;
+        if (document.fullscreenEnabled === false) return false;
+        if (document.webkitFullscreenEnabled === false) return false;
+        return true;
+      }
+      function qzRequestFs(silent) {
+        var root = document.documentElement;
+        var req =
+          root.requestFullscreen ||
+          root.webkitRequestFullscreen ||
+          root.msRequestFullscreen;
+        if (!req) {
+          if (!silent) qzShowGateToast('当前浏览器不支持网页全屏');
+          return;
+        }
+        try {
+          var res = req.call(root);
+          if (res && typeof res.catch === 'function') {
+            res.catch(function () {
+              if (!silent) qzShowGateToast('浏览器阻止了全屏，请点击全屏按钮重试');
+            });
+          }
+        } catch (err) {
+          if (!silent) qzShowGateToast('无法切换全屏，请检查浏览器权限');
+        }
+      }
+      function qzToggleFs() {
+        if (qzFsEl()) {
+          qzUserExitingFs = true;
+          qzSetWantFs(false);
+          var exit =
+            document.exitFullscreen ||
+            document.webkitExitFullscreen ||
+            document.msExitFullscreen;
+          if (exit) {
+            try {
+              var res = exit.call(document);
+              if (res && typeof res.catch === 'function') res.catch(function () {});
+            } catch (err) {}
+          }
+        } else {
+          qzSetWantFs(true);
+          qzRequestFs(false);
+        }
+      }
+      function qzSyncAllFsButtons() {
+        var on = !!qzFsEl();
+        var btn = document.getElementById('qz-gate-fs');
+        if (btn) {
+          btn.hidden = !qzFsSupported();
+          var label = on ? '退出全屏' : '进入全屏';
+          btn.setAttribute('aria-label', label);
+          btn.setAttribute('title', label);
+          btn.innerHTML = on
+            ? '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'
+            : '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+        }
+        try {
+          if (typeof window.__qzSyncFullscreen === 'function') window.__qzSyncFullscreen();
+        } catch (err) {}
+        try {
+          if (qzFrame && qzFrame.contentWindow && typeof qzFrame.contentWindow.__qzSyncFullscreen === 'function') {
+            qzFrame.contentWindow.__qzSyncFullscreen();
+          }
+        } catch (err) {}
+      }
+
+      window.qzIsFullscreen = function () { return !!qzFsEl(); };
+      window.qzFullscreenSupported = qzFsSupported;
+      window.qzToggleFullscreen = qzToggleFs;
+      window.qzMaybeRestoreFullscreen = function () {
+        if (qzGetWantFs() && !qzFsEl() && qzFsSupported()) {
+          qzRequestFs(true);
+        }
+      };
+
+      function onFsChange() {
+        var on = !!qzFsEl();
+        if (on) {
+          qzSetWantFs(true);
+          qzUserExitingFs = false;
+        } else {
+          /* 用户按 ESC 或手势退出全屏时同步清除记忆，避免强制拉回 */
+          qzSetWantFs(false);
+          qzUserExitingFs = false;
+        }
+        qzSyncAllFsButtons();
+      }
+      document.addEventListener('fullscreenchange', onFsChange);
+      document.addEventListener('webkitfullscreenchange', onFsChange);
+      document.addEventListener('msfullscreenchange', onFsChange);
+
+      /* 若刷新前曾开启全屏，在首次交互时无感恢复 */
+      function onFirstGestureRestore() {
+        if (qzGetWantFs() && !qzFsEl() && qzFsSupported()) {
+          qzRequestFs(true);
+        }
+      }
+      document.addEventListener('pointerdown', onFirstGestureRestore, { capture: true, passive: true, once: true });
+
+      function qzShowGateToast(text) {
+        if (!qzGateToast) return;
+        qzGateToast.textContent = text;
+        qzGateToast.classList.add('is-show');
+        clearTimeout(qzGateToastTimer);
+        qzGateToastTimer = setTimeout(function () { qzGateToast.classList.remove('is-show'); }, 2200);
+      }
+
+      function qzSetHash(tag) {
+        try {
+          var next = tag ? '#' + tag : '';
+          if (location.hash !== next) history.replaceState(null, '', location.pathname + location.search + next);
+        } catch (err) {}
+      }
+
+      function qzSubjectUrl(key) {
+        var file = key === 'network' ? 'net.html' : 'os.html';
+        return file;
+      }
+
+      function qzEnterPython() {
+        if (!qzGate) return;
+        qzActiveSubject = 'python';
+        if (qzFrame) qzFrame.hidden = true;
+        document.documentElement.classList.remove('qz-frame-open');
+        document.documentElement.classList.remove('qz-gate-open');
+        qzGate.hidden = true;
+        document.title = qzGatePrevTitle || 'Python 程序设计 · 期末题库';
+        qzGatePrevTitle = '';
+        qzSetHash('python');
+        window.scrollTo(0, 0);
+        qzSyncAllFsButtons();
+        try { document.dispatchEvent(new CustomEvent('qz-view-change')); } catch (err) {}
+      }
+
+      function qzEnterFrameSubject(key) {
+        if (!qzFrame) {
+          location.href = key === 'network' ? 'net.html' : 'os.html';
+          return;
+        }
+        qzActiveSubject = key;
+        var targetUrl = qzSubjectUrl(key);
+        if (qzLoadedFrameKey !== key) {
+          qzLoadedFrameKey = key;
+          qzFrame.src = targetUrl;
+        }
+        qzFrame.hidden = false;
+        document.documentElement.classList.remove('qz-gate-open');
+        document.documentElement.classList.add('qz-frame-open');
+        if (qzGate) qzGate.hidden = true;
+        document.title = (QZ_SUBJECT_NAME[key] || '题库') + ' · 期末题库';
+        qzSetHash(key);
+        try { qzFrame.focus(); } catch (err) {}
+        qzSyncAllFsButtons();
+        try { document.dispatchEvent(new CustomEvent('qz-view-change')); } catch (err) {}
+      }
+
+      function qzOpenGate() {
+        if (!qzGate) return;
+        if (qzActiveSubject === 'python' && document.title !== '选择科目 · 题库') {
+          qzGatePrevTitle = document.title;
+        }
+        qzActiveSubject = null;
+        if (qzFrame) qzFrame.hidden = true;
+        document.documentElement.classList.remove('qz-frame-open');
+        qzGate.hidden = false;
+        document.documentElement.classList.add('qz-gate-open');
+        document.title = '选择科目 · 题库';
+        qzSetHash('');
+        qzGate.scrollTop = 0;
+        qzSyncAllFsButtons();
+        try { qzGate.focus({ preventScroll: true }); } catch (e) { qzGate.focus(); }
+        try { document.dispatchEvent(new CustomEvent('qz-view-change')); } catch (err) {}
+      }
+
+      if (qzFrame) {
+        qzFrame.addEventListener('load', function () {
+          qzSyncAllFsButtons();
+        });
+      }
+
+      /* 首页「切换科目」按钮（qz-shell.js / 子页面 iframe）点击时打开科目选择页，不退出全屏 */
+      window.qzOpenSubjectGate = qzOpenGate;
+
+      function qzSyncGateTheme() {
+        var btn = document.getElementById('qz-gate-theme');
+        if (!btn) return;
+        var dark = document.documentElement.dataset.theme === 'dark';
+        btn.setAttribute('aria-label', dark ? '切换为浅色外观' : '切换为深色外观');
+        btn.setAttribute('title', dark ? '切换为浅色外观' : '切换为深色外观');
+        btn.innerHTML = dark
+          ? '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>'
+          : '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.2A8.6 8.6 0 019.8 3.8 8.6 8.6 0 1020.2 14.2z"/></svg>';
+      }
+      if (qzGate) {
+        qzGate.querySelectorAll('[data-qz-subject]').forEach(function (card) {
+          card.addEventListener('click', function () {
+            var key = card.dataset.qzSubject;
+            if (key === 'python') { qzEnterPython(); return; }
+            if (key === 'network' || key === 'os') { qzEnterFrameSubject(key); return; }
+            qzShowGateToast('「' + (QZ_SUBJECT_NAME[key] || '该科目') + '」还没做好，敬请期待');
+            card.classList.remove('is-nudge');
+            void card.offsetWidth;
+            card.classList.add('is-nudge');
+            setTimeout(function () { card.classList.remove('is-nudge'); }, 400);
+          });
+        });
+        var gateFs = document.getElementById('qz-gate-fs');
+        if (gateFs) gateFs.addEventListener('click', function () {
+          qzToggleFs();
+        });
+        var gateTheme = document.getElementById('qz-gate-theme');
+        if (gateTheme) gateTheme.addEventListener('click', function () {
+          var appThemeBtn = document.querySelector('.home-header [data-action="toggle-theme"]');
+          if (appThemeBtn) appThemeBtn.click();
+        });
+        new MutationObserver(qzSyncGateTheme).observe(document.documentElement, {
+          attributes: true, attributeFilter: ['data-theme']
+        });
+        qzSyncGateTheme();
+        qzSyncAllFsButtons();
+
+        var initHash = (location.hash || '').replace(/^#/, '');
+        if (initHash === 'python') {
+          qzEnterPython();
+        } else if (initHash === 'network' || initHash === 'os') {
+          qzEnterFrameSubject(initHash);
+        } else if (document.documentElement.classList.contains('qz-gate-open')) {
+          if (document.title !== '选择科目 · 题库') qzGatePrevTitle = document.title;
+          document.title = '选择科目 · 题库';
+        }
+      }
+    })();
+    </script>
+  </body>
+</html>

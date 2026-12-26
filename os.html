@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-device="phone">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#F2F4FA" />
+    <meta
+      name="description"
+      content="操作系统原理综合练习题 · 125 题 · 单选、判断、名词解释、简答与计算分析"
+    />
+    <title>操作系统原理 · 综合练习题</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235E5CE6'/%3E%3Crect x='14' y='14' width='36' height='36' rx='8' fill='none' stroke='white' stroke-width='4.5'/%3E%3Crect x='25' y='25' width='14' height='14' rx='3.5' fill='white'/%3E%3Cpath d='M32 7v5M32 52v5M7 32h5M52 32h5' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <script>
+      (function () {
+        try {
+          var ua = navigator.userAgent || '';
+          var w = window.innerWidth || 1024;
+          var t = navigator.maxTouchPoints || 0;
+          var iPadOS = /Macintosh/i.test(ua) && t > 1;
+          var tablet = /iPad/i.test(ua) || iPadOS || (/Android/i.test(ua) && !/Mobile/i.test(ua)) || /Tablet|PlayBook|Silk/i.test(ua);
+          var phone = /iPhone|iPod|Windows Phone|BlackBerry|Opera Mini|IEMobile/i.test(ua) || (/Android/i.test(ua) && /Mobile/i.test(ua));
+          if (/iPad/i.test(ua) || iPadOS) {
+            document.documentElement.classList.add('is-ipad-webkit');
+          }
+          if (
+            tablet ||
+            /Android|HarmonyOS|OpenHarmony|Lemur/i.test(ua) ||
+            (window.matchMedia && window.matchMedia('(pointer: coarse)').matches && w >= 600)
+          ) {
+            document.documentElement.classList.add('is-touch-tablet');
+          }
+          var saved = null;
+          try {
+            var raw = localStorage.getItem('osquiz.v1');
+            if (raw) {
+              var st = JSON.parse(raw);
+              saved = st && st.settings && st.settings.device;
+            }
+            if (!saved) {
+              var rawNet = localStorage.getItem('netquiz.v1');
+              if (rawNet) {
+                var stNet = JSON.parse(rawNet);
+                saved = stNet && stNet.settings && stNet.settings.device;
+              }
+            }
+            if (!saved) {
+              var rawPy = localStorage.getItem('pyquiz.v1');
+              if (rawPy) {
+                var stPy = JSON.parse(rawPy);
+                saved = stPy && stPy.settings && stPy.settings.device;
+              }
+            }
+          } catch (err) {}
+          var savedOk = saved === 'phone' || saved === 'pad' || saved === 'desktop';
+          document.documentElement.dataset.device = savedOk
+            ? saved
+            : tablet
+            ? (w >= 600 ? 'pad' : 'phone')
+            : phone
+            ? 'phone'
+            : w >= 1100
+            ? 'desktop'
+            : w >= 640
+            ? 'pad'
+            : 'phone';
+        } catch (err) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="os-styles.css" />
+      </head>
+  <body data-screen="home">
+    <!-- 氛围背景：柔光光斑之外加入清晰的丝带 / 同心环 / 点阵，
+         给玻璃边缘的 feDisplacementMap 提供可弯折的细节 -->
+    <div class="ambient-art" aria-hidden="true"></div>
+
+    <div id="app"></div>
+    <div id="overlay-root"></div>
+    <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+    <!-- ==================================================================
+         Liquid Glass · SVG 边缘折射滤镜
+         ------------------------------------------------------------------
+         feImage（贴图由 app.js 用 Canvas 实时生成的 160×160 PNG Data URL）
+         → feDisplacementMap：
+         · R 通道 = X 方向位移向量，G 通道 = Y 方向位移向量，B 不参与。
+         · 贴图中心严格为 128/128/128 中性灰 → 位移恒为 0，中心不扭曲。
+         · 只有距边缘 edgeRange 以内的环形区域才有非零向量。
+         · 卡片用方形边缘带；胶囊 / 圆形用径向椭圆边缘带，光影更均匀。
+         · 每套玻璃各有 base / hover 两个滤镜：hover 时由 JS 平滑放大
+           feDisplacementMap 的 scale，实现折射强度与高光同步过渡。
+
+         兼容性说明（SVG 作为背景滤镜）：
+         1) `backdrop-filter: url(#id)` 目前仅 Chromium 系（Chrome / Edge /
+            Opera）可靠生效；Safari（含 iOS 上的 CriOS / FxiOS）与 Firefox
+            不支持或只把 SVG 滤镜作用于元素前景，不会折射背景。app.js 会
+            检测能力并只在支持的浏览器加上 html.has-svg-backdrop；其余浏览器
+            自动沿用 styles.css 里原有的纯 CSS backdrop-filter 毛玻璃降级。
+         2) feImage 的 href 使用运行时生成的 data:image/png；若改为外部资源，
+            需保证同源与正确编码，否则会受 CORS 限制导致贴图空白。
+         3) 老式 in="BackgroundImage" 在现代浏览器中均未实现，这里采用
+            SourceGraphic + feImage 置换贴图的写法。
+         ================================================================== -->
+    <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="lgCardFilter" x="0" y="0" width="100%" height="100%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+          <feImage id="lgCardMap" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="edgeMap" />
+          <feDisplacementMap id="lgCardDisp" in="SourceGraphic" in2="edgeMap" scale="18" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="lgCardHoverFilter" x="0" y="0" width="100%" height="100%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+          <feImage id="lgCardHoverMap" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="edgeMap" />
+          <feDisplacementMap id="lgCardHoverDisp" in="SourceGraphic" in2="edgeMap" scale="18" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="lgPillFilter" x="0" y="0" width="100%" height="100%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+          <feImage id="lgPillMap" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="edgeMap" />
+          <feDisplacementMap id="lgPillDisp" in="SourceGraphic" in2="edgeMap" scale="9" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="lgPillHoverFilter" x="0" y="0" width="100%" height="100%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+          <feImage id="lgPillHoverMap" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="edgeMap" />
+          <feDisplacementMap id="lgPillHoverDisp" in="SourceGraphic" in2="edgeMap" scale="9" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+    </svg>
+
+    <noscript>
+      <p style="padding: 24px; font-family: sans-serif">
+        这个练习页面需要启用 JavaScript 才能使用。
+      </p>
+    </noscript>
+
+    <script src="os-questions.js"></script>
+    <script src="os-app.js"></script>
+          </body>
+</html>
