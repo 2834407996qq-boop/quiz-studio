@@ -162,6 +162,43 @@ window.QUIZ_DATA = {
 
 ---
 
+## 📄 PDF 题库一键生成器（Windows `.exe` + 命令行脚本）
+
+内置 `tools/` 工具，可将文字版 **PDF 题库** 自动解析并打包为：
+1. **离线网页包**（`offline/index.html`）与 **单文件离线 HTML**（`<slug>-offline.html`，发给微信/QQ/平板双击即可离线刷题）
+2. **服务器导入包**（`<slug>.html` / `<slug>-styles.css` / `<slug>-app.js` / `<slug>-questions.js`），并自动生成或直接执行 **一键 SSH/SCP 上传命令**导入已有服务器。
+
+### 支持两种 PDF 解析模式
+- **本地规则解析（免费离线）**：自动识别「单选题（A/B/C/D）、判断题（对/错/√/×）、简答题、编程题」以及行内/行尾答案与解析。
+- **大模型 API 解析（准确度高）**：支持任意 OpenAI 兼容接口（内置 DeepSeek / OpenAI 快捷预设），适合排版不规整的复杂 PDF。
+
+### 使用方式
+
+#### 方式 A：Windows 免安装 `.exe`（推荐）
+前往本仓库 **Releases** 或 **Actions → Build Windows Builder EXE** 下载 `QuizStudio-Builder-win64.exe`，双击即可使用，无需安装 Python。
+
+#### 方式 B：Windows 双击脚本 / Python 图形界面
+```bash
+# Windows 直接双击 tools/start_gui.bat
+# 或手动运行：
+pip install -r tools/requirements.txt
+python tools/quiz_gui.py
+```
+
+#### 方式 C：命令行一键生成 + 导出服务器导入命令
+```bash
+# 本地规则离线解析
+python tools/quiz_cli.py --pdf exam.pdf --title "数据结构" --slug ds --out ./dist
+
+# 大模型 API 解析 + 生成并执行一键 SCP 导入已有服务器
+python tools/quiz_cli.py \
+  --pdf exam.pdf --title "数据结构" --slug ds --out ./dist \
+  --mode llm --api-base https://api.deepseek.com/v1 --api-key sk-xxx --model deepseek-chat \
+  --deploy-host root@your-server-ip --deploy-dir /opt/quiz/static --deploy-now
+```
+
+---
+
 ## 项目结构
 
 ```text
@@ -178,6 +215,13 @@ window.QUIZ_DATA = {
 ├── questions.js        # 科目 1 示例题库
 ├── net-questions.js    # 科目 2 示例题库
 ├── os-questions.js     # 科目 3 示例题库
+├── tools/              # PDF 题库一键生成器（GUI + CLI + Win .bat）
+│   ├── quiz_builder.py
+│   ├── quiz_gui.py
+│   ├── quiz_cli.py
+│   ├── start_gui.bat
+│   └── requirements.txt
+├── .github/workflows/  # GitHub Actions 自动打包 Windows .exe
 └── docs/screenshots/   # README 预览截图
 ```
 
